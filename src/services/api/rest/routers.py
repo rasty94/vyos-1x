@@ -111,6 +111,7 @@ def check_auth(key_list, key):
 
 
 def auth_required(
+    request: Request,
     data: ApiModel,
     x_api_key: Optional[str] = Header(None),
     authorization: Optional[str] = Header(None),
@@ -119,7 +120,7 @@ def auth_required(
     session = SessionState()
     # mTLS: client certificate verified by nginx against configured CA
     if x_client_verify == 'SUCCESS':
-        session.id = 'mtls-client'
+        request.state.key_id = 'mtls-client'
         return
 
     if authorization:
@@ -127,12 +128,12 @@ def auth_required(
         if scheme.lower() == 'bearer' and token:
             key_id = verify_token(token)
             if key_id:
-                session.id = key_id
+                request.state.key_id = key_id
                 return
             # Try OIDC token validation
             oidc_sub = verify_oidc_token(token)
             if oidc_sub:
-                session.id = f'oidc:{oidc_sub}'
+                request.state.key_id = f'oidc:{oidc_sub}'
                 return
             raise HTTPException(status_code=401, detail='Invalid or expired token')
 
@@ -141,7 +142,7 @@ def auth_required(
     key_id = check_auth(api_keys, key)
     if not key_id:
         raise HTTPException(status_code=401, detail='Valid API key is required')
-    session.id = key_id
+    request.state.key_id = key_id
 
 
 # override Request and APIRoute classes in order to convert form request to json;
@@ -411,6 +412,7 @@ def _execute_configure_op(
         ConfigSectionTreeModel,
     ],
     background_tasks: BackgroundTasks | None = None,
+    key_id: str | None = None,
 ):
     # pylint: disable=too-many-branches,too-many-locals,too-many-nested-blocks,too-many-statements
     # pylint: disable=consider-using-with
@@ -539,7 +541,7 @@ def _execute_configure_op(
             out = self_ref_msg
             msg = msg + out if msg else out
 
-        LOG.info(f"Configuration modified via HTTP API using key '{state.id}'")
+        LOG.info(f"Configuration modified via HTTP API using key '{key_id}'")
     except ConfigSessionError as e:
         session.discard()
         status = 400
@@ -583,6 +585,7 @@ async def _configure_op(
     ],
     background_tasks: BackgroundTasks,
     in_background: bool = False,
+    key_id: str | None = None,
 ):
     """
     API wrapper for configure operations.
@@ -601,6 +604,7 @@ async def _configure_op(
                 background_tasks,
                 _execute_configure_op,
                 data,
+                key_id=key_id,
             )
         except BackgroundOpError as e:
             return error(500, str(e))
@@ -611,6 +615,7 @@ async def _configure_op(
         _execute_configure_op,
         data,
         background_tasks=background_tasks,
+        key_id=key_id,
     )
 
 
@@ -630,7 +635,9 @@ async def configure_op(
     background_tasks: BackgroundTasks,
     in_background: bool = Query(False),
 ):
-    return await _configure_op(data, background_tasks, in_background)
+    return await _configure_op(
+        data, background_tasks, in_background, key_id=request.state.key_id
+    )
 
 
 @router.post('/configure-section')
@@ -640,7 +647,9 @@ async def configure_section_op(
     background_tasks: BackgroundTasks,
     in_background: bool = Query(False),
 ):
-    return await _configure_op(data, background_tasks, in_background)
+    return await _configure_op(
+        data, background_tasks, in_background, key_id=request.state.key_id
+    )
 
 
 @router.post('/retrieve')
