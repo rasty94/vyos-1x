@@ -53,11 +53,14 @@ jobs:
 
       - name: Set branch-specific configuration
         id: config
+        env:
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
           if [[ "${{ github.event_name }}" == "pull_request" ]]; then
-            BRANCH="${{ github.event.pull_request.base.ref }}"
+            BRANCH="$PR_BASE_REF"
           else
-            BRANCH="${{ github.ref_name }}"
+            BRANCH="$REF_NAME"
           fi
 
           CONFIG=$(jq ".branches[\"${BRANCH}\"]" .github/config/smoketest-branches.json)
@@ -83,13 +86,12 @@ jobs:
         id: determine-ref
         env:
           GH_TOKEN: ${{ steps.config.outputs.use_pat == 'true' && secrets.PAT || secrets.GITHUB_TOKEN }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: |
           BRANCH="${{ steps.config.outputs.branch }}"
           VYOS_BUILD_REPO="${{ steps.config.outputs.vyos_build_repo }}"
 
           if [[ "${{ github.event_name }}" == "pull_request" ]]; then
-            PR_HEAD_REF="${{ github.event.pull_request.head.ref }}"
-
             # VYOS_BUILD_REPO is in owner/repo format from config
             REPO_PATH="$VYOS_BUILD_REPO"
 
