@@ -781,15 +781,19 @@ def console_hint() -> str:
     else:
         return 'K'
 
-def cleanup(mounts: list[str] = [], remove_items: list[str] = []) -> None:
+def cleanup(mounts: list[str] | None = None,
+            remove_items: list[str] | None = None) -> None:
     """Clean up after installation
 
     Args:
         mounts (list[str], optional): List of mounts to unmount.
-        Defaults to [].
+        Defaults to None.
         remove_items (list[str], optional): List of files or directories
-        to remove. Defaults to [].
+        to remove. Defaults to None.
     """
+    # copy so the appends below neither leak between calls nor touch the caller's lists
+    mounts = [] if mounts is None else list(mounts)
+    remove_items = [] if remove_items is None else list(remove_items)
     print('Cleaning up')
     # clean up installation directory by default
     mounts_all = disk_partitions(all=True)
