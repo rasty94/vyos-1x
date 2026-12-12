@@ -72,6 +72,8 @@ class TunnelIf(Interface):
         'parameters.ipv6.hoplimit'        : 'hoplimit',
         'parameters.ipv6.tclass'          : 'tclass',
     }
+    # same list as verify_tunnel() in vyos.configverify
+    ipv6_encapsulations = ['ipip6', 'ip6ip6', 'ip6gre', 'ip6gretap', 'ip6erspan']
 
     # TODO: This is surely used for more than tunnels
     # TODO: could be refactored elsewhere
@@ -102,11 +104,23 @@ class TunnelIf(Interface):
 
         super().__init__(ifname, **kargs)
 
+    def _get_mapping(self):
+        encapsulation = self.config['encapsulation']
+        if encapsulation not in self.ipv6_encapsulations:
+            return {**self.mapping, **self.mapping_ipv4}
+        mapping = {**self.mapping, **self.mapping_ipv6}
+        if encapsulation == 'ip6erspan':
+            mapping.update(
+                {
+                    k: v
+                    for k, v in self.mapping_ipv4.items()
+                    if k.startswith('parameters.erspan.')
+                }
+            )
+        return mapping
+
     def _create(self):
-        if self.config['encapsulation'] in ['ipip6', 'ip6ip6', 'ip6gre']:
-            mapping = { **self.mapping, **self.mapping_ipv6 }
-        else:
-            mapping = { **self.mapping, **self.mapping_ipv4 }
+        mapping = self._get_mapping()
 
         cmd = ['ip', 'tunnel', 'add', self.ifname, 'mode', self.config['encapsulation']]
         if self.config['encapsulation'] in ['gretap', 'ip6gretap', 'erspan', 'ip6erspan']:
@@ -134,10 +148,7 @@ class TunnelIf(Interface):
         if self.config['encapsulation'] in ['gretap', 'ip6gretap', 'erspan', 'ip6erspan']:
             return
 
-        if self.config['encapsulation'] in ['ipip6', 'ip6ip6', 'ip6gre']:
-            mapping = { **self.mapping, **self.mapping_ipv6 }
-        else:
-            mapping = { **self.mapping, **self.mapping_ipv4 }
+        mapping = self._get_mapping()
 
         cmd = ['ip', 'tunnel', 'change', self.ifname, 'mode', self.config['encapsulation']]
         for vyos_key, iproute2_key in mapping.items():
