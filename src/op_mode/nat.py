@@ -142,6 +142,26 @@ def _get_formatted_output_rules(data, direction, family):
             result = '!' + result
         return(result)
 
+    def _get_address_for_output(rules):
+        """
+        Return: string of a prefix, address set or address range
+        """
+
+        def _format(value):
+            if isinstance(value, dict) and 'prefix' in value:
+                return f'{value["prefix"]["addr"]}/{value["prefix"]["len"]}'
+            if isinstance(value, dict) and 'range' in value:
+                return '-'.join(map(str, value['range']))
+            return str(value)
+
+        if 'set' in rules:
+            result = ','.join(_format(address) for address in rules['set'])
+        else:
+            result = _format(rules)
+        if rules['op'] == '!=':
+            result = '!' + result
+        return result
+
     data_entries = []
     for rule in data:
         # Reset per rule, so a rule without a match does not show the previous rule's
@@ -163,15 +183,14 @@ def _get_formatted_output_rules(data, direction, family):
                     # Merge dict src/dst l3_l4 parameters
                     my_dict = {**match['left']['payload'], **match['right']}
                     my_dict['op'] = match['op']
-                    op = '!' if my_dict.get('op') == '!=' else ''
                     if my_dict['field'] in ['sport', 'dport']:
                         proto = my_dict.get('protocol').upper()
                         if proto == 'TH':
                             proto = 'TCP, UDP'
                     if my_dict['field'] == 'saddr':
-                        saddr = f'{op}{my_dict["prefix"]["addr"]}/{my_dict["prefix"]["len"]}'
+                        saddr = _get_address_for_output(my_dict)
                     elif my_dict['field'] == 'daddr':
-                        daddr = f'{op}{my_dict["prefix"]["addr"]}/{my_dict["prefix"]["len"]}'
+                        daddr = _get_address_for_output(my_dict)
                     elif my_dict['field'] == 'sport':
                         sport = _get_ports_for_output(my_dict)
                     elif my_dict['field'] == 'dport':

@@ -98,6 +98,21 @@ class TestNatRulesOutput(unittest.TestCase):
             'dport 53', nat._get_formatted_output_rules(rules, 'source', 'inet')
         )
 
+    def test_address_set_and_range(self):
+        rules = [
+            _rule(
+                30,
+                _match(
+                    'saddr',
+                    {'set': ['10.0.0.1', {'prefix': {'addr': '10.0.1.0', 'len': 24}}]},
+                ),
+                _match('daddr', {'range': ['192.0.2.10', '192.0.2.20']}, op='!='),
+            )
+        ]
+        output = nat._get_formatted_output_rules(rules, 'source', 'inet')
+        self.assertIn('10.0.0.1,10.0.1.0/24', output)
+        self.assertIn('!192.0.2.10-192.0.2.20', output)
+
 
 if __name__ == '__main__':
     unittest.main()
