@@ -142,13 +142,12 @@ def _get_formatted_output_rules(data, direction, family):
             result = '!' + result
         return(result)
 
-    # Add default values before loop
-    sport, dport, proto = 'any', 'any', 'any'
-    saddr = '::/0' if family == 'inet6' else '0.0.0.0/0'
-    daddr = '::/0' if family == 'inet6' else '0.0.0.0/0'
-
     data_entries = []
     for rule in data:
+        # Reset per rule, so a rule without a match does not show the previous rule's
+        sport, dport, proto = 'any', 'any', 'any'
+        saddr = '::/0' if family == 'inet6' else '0.0.0.0/0'
+        daddr = '::/0' if family == 'inet6' else '0.0.0.0/0'
         if 'comment' in rule['rule']:
             comment = rule.get('rule').get('comment')
             rule_number = comment.split('-')[-1]
@@ -192,17 +191,6 @@ def _get_formatted_output_rules(data, direction, family):
                         sport = _get_ports_for_output(match)
                     elif field == 'dport':
                         dport = _get_ports_for_output(match)
-            else:
-                saddr = '::/0' if family == 'inet6' else '0.0.0.0/0'
-                daddr = '::/0' if family == 'inet6' else '0.0.0.0/0'
-                sport = 'any'
-                dport = 'any'
-                proto = 'any'
-
-            source = f'''{saddr}
-sport {sport}'''
-            destination = f'''{daddr}
-dport {dport}'''
 
             if jmespath.search('left.meta.key', match) == 'l4proto':
                 right = match.get('right')
@@ -246,6 +234,11 @@ port {port}'''
 port {port}'''
                 else:
                     translation = 'exclude'
+        source = f'''{saddr}
+sport {sport}'''
+        destination = f'''{daddr}
+dport {dport}'''
+
         # Overwrite match loop 'proto' if specified filed 'protocol' exist
         if 'protocol' in jmespath.search('rule.expr[*].match.left.payload.field', rule):
             proto = jmespath.search('rule.expr[0].match.right', rule).upper()
