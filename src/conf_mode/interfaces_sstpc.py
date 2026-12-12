@@ -22,6 +22,7 @@ from vyos.configdict import is_vrf_changed
 from vyos.configdep import set_dependents
 from vyos.configdep import call_dependents
 from vyos.configverify import verify_authentication
+from vyos.configverify import verify_pki_ca_certificate
 from vyos.configverify import verify_vrf
 from vyos.ifconfig import SSTPCIf
 from vyos.pki import encode_certificate
@@ -76,6 +77,8 @@ def verify(sstpc):
 
     if not dict_search('ssl.ca_certificate', sstpc):
         raise ConfigError('Missing mandatory CA certificate!')
+
+    verify_pki_ca_certificate(sstpc, sstpc['ssl']['ca_certificate'])
 
     return None
 
