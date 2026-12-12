@@ -688,8 +688,16 @@ def kea_get_server_leases(
 
         data_lease = {}
         data_lease['ip'] = lease['ip-address']
-        lease_state_long = {0: 'active', 1: 'rejected', 2: 'expired'}
-        data_lease['state'] = lease_state_long[lease['state']]
+        # Kea lease states: 0 default, 1 declined, 2 expired-reclaimed,
+        # 3 released, 4 registered (DHCPv6)
+        lease_state_long = {
+            0: 'active',
+            1: 'rejected',
+            2: 'expired',
+            3: 'released',
+            4: 'registered',
+        }
+        data_lease['state'] = lease_state_long.get(lease['state'], str(lease['state']))
         data_lease['pool'] = (
             kea_get_pool_from_subnet_id(config, inet, lease['subnet-id'])
             if config
