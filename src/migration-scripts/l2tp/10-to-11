@@ -1,0 +1,32 @@
+# Copyright VyOS maintainers and contributors <maintainers@vyos.io>
+#
+# This library is free software; you can redistribute it and/or
+# modify it under the terms of the GNU Lesser General Public
+# License as published by the Free Software Foundation; either
+# version 2.1 of the License, or (at your option) any later version.
+#
+# This library is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+# Lesser General Public License for more details.
+#
+# You should have received a copy of the GNU Lesser General Public License
+# along with this library.  If not, see <http://www.gnu.org/licenses/>.
+
+# T9038: the default RADIUS DAE port changes from 1700 to 3799 (RFC 5176).
+# Keep existing configs on 1700 by setting the old default explicitly.
+
+from vyos.configtree import ConfigTree
+
+base = ['vpn', 'l2tp', 'remote-access']
+dae_path = base + ['authentication', 'radius', 'dynamic-author']
+
+
+def migrate(config: ConfigTree) -> None:
+    if not config.exists(dae_path):
+        return
+
+    if config.exists(dae_path + ['port']):
+        return
+
+    config.set(dae_path + ['port'], value='1700')

@@ -382,7 +382,7 @@ class BasicAccelPPPTest:
             self.assertEqual(conf["radius"]["max-try"], "3")
 
             self.assertEqual(
-                conf["radius"]["dae-server"], f"{coa_server}:1700,{coa_key}"
+                conf["radius"]["dae-server"], f"{coa_server}:3799,{coa_key}"
             )
             self.assertEqual(conf["radius"]["nas-identifier"], nas_id)
             self.assertEqual(conf["radius"]["nas-ip-address"], nas_ip)

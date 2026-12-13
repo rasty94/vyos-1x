@@ -142,7 +142,7 @@
         </leafNode>
         #include <include/port-number.xml.i>
         <leafNode name="port">
-          <defaultValue>1700</defaultValue>
+          <defaultValue>3799</defaultValue>
         </leafNode>
         <leafNode name="key">
           <properties>
