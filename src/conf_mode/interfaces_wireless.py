@@ -188,22 +188,35 @@ def verify(wifi):
         # 802.11ax (WiFi-6e - HE) can use up to 160MHz bandwidth channels
         six_ghz_op_modes_he = ['131', '132', '133', '134', '135']
         # 802.11be (WiFi-7 - EHT) can use up to 320MHz bandwidth channels
-        six_ghz_op_modes_eht = six_ghz_op_modes_he.append('137')
+        six_ghz_op_modes_eht = six_ghz_op_modes_he + ['137']
         if 'security' in wifi and 'wpa' in wifi['security'] and 'mode' in wifi['security']['wpa']:
             if wifi['security']['wpa']['mode'] == 'wpa3':
                 if 'he' in wifi['capabilities']:
-                    if wifi['capabilities']['he']['channel_set_width'] in six_ghz_op_modes_he:
-                        if 'mgmt_frame_protection' not in wifi or wifi['mgmt_frame_protection'] != 'required':
-                            raise ConfigError('Management Frame Protection (MFP) is required with WPA3 at 6GHz! Consider also enabling Beacon Frame Protection (BFP) if your device supports it.')
+                    # MFP applies to every 6 GHz width, EHT 320 MHz included
+                    if (
+                        wifi['capabilities']['he']['channel_set_width']
+                        in six_ghz_op_modes_eht
+                    ):
+                        if (
+                            'mgmt_frame_protection' not in wifi
+                            or wifi['mgmt_frame_protection'] != 'required'
+                        ):
+                            raise ConfigError(
+                                'Management Frame Protection (MFP) is required with WPA3 at 6GHz! Consider also enabling Beacon Frame Protection (BFP) if your device supports it.'
+                            )
 
     if 'security' in wifi:
         if {'wep', 'wpa'} <= set(wifi.get('security', {})):
             raise ConfigError('Must either use WEP or WPA security!')
 
         if 'wep' in wifi['security']:
-            if 'key' in wifi['security']['wep'] and len(wifi['security']['wep']) > 4:
+            wep_keys = wifi['security']['wep'].get('key', [])
+            # a single-valued multi node may be a plain string, not a list
+            if isinstance(wep_keys, str):
+                wep_keys = [wep_keys]
+            if len(wep_keys) > 4:
                 raise ConfigError('No more then 4 WEP keys configurable')
-            elif 'key' not in wifi['security']['wep']:
+            elif not wep_keys:
                 raise ConfigError('Security WEP configured - missing WEP keys!')
 
         elif 'wpa' in wifi['security']:
